@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ai-sdk/ui-utils": "^0.0.20",
+    "@google/generative-ai": "^0.24.1",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-scroll-area": "^1.2.10",
