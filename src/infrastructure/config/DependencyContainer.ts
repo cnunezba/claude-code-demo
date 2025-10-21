@@ -13,6 +13,7 @@ import { ExecuteToolUseCase } from '../../application/use-cases/ExecuteToolUseCa
 import { ManageConversationUseCase } from '../../application/use-cases/ManageConversationUseCase';
 
 import { OpenAIAdapter } from '../adapters/ai/OpenAIAdapter';
+import { GeminiAdapter } from '../adapters/ai/GeminiAdapter';
 import { VercelStreamAdapter } from '../adapters/streaming/VercelStreamAdapter';
 import { WeatherToolAdapter } from '../adapters/tools/WeatherToolAdapter';
 import { WeatherTool } from '../adapters/tools/WeatherTool';
@@ -23,6 +24,8 @@ import { MongoDBConversationRepository } from '../adapters/database/MongoDBConve
 
 export interface ContainerConfig {
   openaiApiKey?: string;
+  geminiApiKey?: string;
+  aiProvider?: 'openai' | 'gemini';
   repositoryType?: 'mongodb' | 'inmemory';
   mongodbUrl?: string;
   databaseName?: string;
@@ -82,14 +85,8 @@ export class DependencyContainer {
    * Initializes all infrastructure adapters
    */
   private async initializeAdapters(): Promise<void> {
-    // Get API key from config or environment
-    const apiKey = this.config.openaiApiKey || process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      throw new Error('OPENAI_API_KEY not configured');
-    }
-
-    // Initialize AI provider
-    this.aiProvider = new OpenAIAdapter(apiKey);
+    // Initialize AI provider based on configuration
+    this.initializeAIProvider();
 
     // Initialize streaming adapter
     this.streamAdapter = new VercelStreamAdapter();
@@ -106,6 +103,35 @@ export class DependencyContainer {
 
     if (this.config.enableLogging) {
       console.log('Infrastructure adapters initialized');
+    }
+  }
+
+  /**
+   * Initializes AI provider based on configuration
+   */
+  private initializeAIProvider(): void {
+    const aiProviderType = this.config.aiProvider || process.env.AI_PROVIDER || 'openai';
+
+    if (aiProviderType === 'gemini') {
+      const geminiApiKey = this.config.geminiApiKey || process.env.GEMINI_API_KEY;
+      if (!geminiApiKey) {
+        throw new Error('GEMINI_API_KEY not configured');
+      }
+      this.aiProvider = new GeminiAdapter(geminiApiKey);
+      
+      if (this.config.enableLogging) {
+        console.log('[DependencyContainer] Using Gemini AI provider');
+      }
+    } else {
+      const openaiApiKey = this.config.openaiApiKey || process.env.OPENAI_API_KEY;
+      if (!openaiApiKey) {
+        throw new Error('OPENAI_API_KEY not configured');
+      }
+      this.aiProvider = new OpenAIAdapter(openaiApiKey);
+      
+      if (this.config.enableLogging) {
+        console.log('[DependencyContainer] Using OpenAI provider');
+      }
     }
   }
 
